@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUXURY | Barber Shop</title>
+<meta name="description" content="Reserva tu corte de cabello en LUXURY Barber Shop.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0d0f11;--panel:#171a1d;--line:#343a40;--silver:#c5cbd1;--muted:#9ba3aa;--white:#f4f5f6}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#252b30 0,#0d0f11 55%);color:var(--white);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{text-align:center;padding:48px 18px 28px;border-bottom:1px solid #30363b}.logo{font-size:clamp(34px,8vw,58px);font-weight:900;letter-spacing:.16em;margin:10px 0;color:#e4e8eb}.sub{color:var(--silver);letter-spacing:.25em;font-size:12px}.tag{color:var(--muted);margin-top:16px}
+main{max-width:760px;margin:28px auto;padding:0 16px 50px}.card{background:rgba(23,26,29,.96);border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:18px;box-shadow:0 16px 50px #0005}
+h2{margin:0 0 18px;font-size:21px}label{display:block;color:var(--silver);font-size:13px;margin:14px 0 7px}
+input{width:100%;padding:13px 14px;border-radius:10px;border:1px solid #414950;background:#0f1214;color:white;font:inherit}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}.slot{padding:11px 5px;border-radius:10px;border:1px solid #4a5158;background:#20252a;color:#f4f5f6;cursor:pointer}.slot.selected{background:#c5cbd1;color:#111518;border-color:#fff;font-weight:800}.slot:disabled{opacity:.3;cursor:not-allowed;text-decoration:line-through}
+button{border:0;border-radius:11px;padding:14px 18px;background:#c5cbd1;color:#101316;font-weight:800;font-size:15px;cursor:pointer;width:100%;margin-top:18px}button.secondary{background:#252b30;color:#eef1f3;border:1px solid #495159}button:disabled{opacity:.5;cursor:not-allowed}
+.note,.muted{color:var(--muted);font-size:13px;line-height:1.5}.price{font-size:25px;font-weight:800}.success{padding:13px;border:1px solid #52745f;background:#1b3023;border-radius:10px;color:#d9f5e1;margin-top:14px;display:none}.error{padding:13px;border:1px solid #8c5555;background:#351d1d;border-radius:10px;color:#ffdede;margin-top:14px;display:none}.hidden{display:none!important}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.booking{border-top:1px solid var(--line);padding:13px 0}.booking button{width:auto;margin:0;padding:8px 12px;font-size:12px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(4,1fr)}}
+</style></head>
+<body>
+<header><div style="font-size:30px">✂</div><div class="logo">LUXURY</div><div class="sub">BARBER SHOP</div><div class="tag">Estilo · Elegancia · Precisión</div></header>
+<main>
+<section class="card">
+<div class="row"><h2>Reserva tu cita</h2><span class="price">S/ 25</span></div>
+<p class="muted">Corte de cabello · 45 minutos · Atención de 9:00 a. m. a 9:00 p. m.</p>
+<label for="name">Nombre completo</label><input id="name" autocomplete="name" placeholder="Escribe tu nombre">
+<label for="phone">Celular</label><input id="phone" autocomplete="tel" inputmode="tel" placeholder="Tu número de celular">
+<label for="date">Fecha</label><input id="date" type="date">
+<label>Selecciona una hora disponible</label><div id="slots" class="grid"></div>
+<p class="note">Los horarios se actualizan según las reservas registradas. Tu cita queda pendiente hasta que la barbería la confirme.</p>
+<button id="book">Solicitar reserva</button><div id="ok" class="success"></div><div id="err" class="error"></div>
+</section>
+<section class="card"><h2>¿Necesitas ayuda?</h2><p class="muted">Consulta directamente por WhatsApp.</p><a href="https://wa.me/51912734212" target="_blank" rel="noopener"><button class="secondary">Contactar por WhatsApp</button></a></section>
+<section class="card" id="admin"><h2>Acceso del barbero</h2><p class="muted">Panel privado para administrar solicitudes. Inicia sesión con la cuenta autorizada.</p>
+<div id="loginBox"><label>Correo</label><input id="email" type="email" placeholder="Correo de administrador"><label>Contraseña</label><input id="password" type="password" placeholder="Contraseña"><button id="login">Ingresar</button></div>
+<div id="adminBox" class="hidden"><div class="row"><strong>Solicitudes</strong><button class="secondary" id="logout">Cerrar sesión</button></div><div id="bookings"></div></div></section>
+<footer class="muted" style="text-align:center;padding:5px 0 30px">LUXURY · BARBER SHOP</footer></main>
+<script>
+const SUPABASE_URL = "https://owmlgcohirwyihdzdzxo.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_PJMHaoPXS1VSWyfJi76mdw_5gtn7z50";
+const BARBER_WHATSAPP = "51912734212";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const times=["09:00","09:45","10:30","11:15","12:00","12:45","13:30","14:15","15:00","15:45","16:30","17:15","18:00","18:45","19:30","20:15"];
+const now=new Date(),localDate=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$("date").min=localDate;$("date").value=localDate;let selected="";
+function msg(id,text){$(id).textContent=text;$(id).style.display="block"}function hide(id){$(id).style.display="none"}
+function showSlots(booked=[]){const wrap=$("slots");wrap.innerHTML="";selected="";times.forEach(t=>{const b=document.createElement("button");b.className="slot";b.textContent=t;b.disabled=booked.includes(t);b.onclick=()=>{selected=t;document.querySelectorAll(".slot").forEach(x=>x.classList.remove("selected"));b.classList.add("selected")};wrap.appendChild(b)})}
+async function loadSlots(){const d=$("date").value;if(!d)return;const {data,error}=await db.rpc("get_booked_slots",{p_date:d});if(error){showSlots();msg("err","No se pudo consultar disponibilidad. Contacta a la barbería.");return}showSlots((data||[]).map(x=>String(x.start_time).slice(0,5)))}
+$("date").addEventListener("change",loadSlots);loadSlots();
+$("book").onclick=async()=>{hide("ok");hide("err");const name=$("name").value.trim(),phone=$("phone").value.trim(),date=$("date").value;if(!name||!phone||!date||!selected){msg("err","Completa tus datos, elige fecha y horario.");return}if(date<localDate){msg("err","Elige una fecha válida.");return}$("book").disabled=true;const {error}=await db.from("appointments").insert({customer_name:name,customer_phone:phone,appointment_date:date,start_time:selected,status:"pending"});$("book").disabled=false;if(error){msg("err",error.code==="23505"?"Ese horario acaba de reservarse. Elige otro.":"No se pudo registrar. Verifica la configuración o inténtalo nuevamente.");await loadSlots();return}msg("ok","¡Solicitud enviada! La barbería confirmará tu cita por WhatsApp.");const text=`Hola, solicité una cita en LUXURY.%0ANombre: ${encodeURIComponent(name)}%0ACelular: ${encodeURIComponent(phone)}%0AFecha: ${date}%0AHora: ${selected}%0AServicio: Corte de cabello%0APrecio: S/ 25`;window.open(`https://wa.me/${BARBER_WHATSAPP}?text=${text}`,"_blank");await loadSlots()};
+$("login").onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){alert("No se pudo iniciar sesión. Verifica tus datos.");return}$("loginBox").classList.add("hidden");$("adminBox").classList.remove("hidden");loadAdmin()};
+$("logout").onclick=async()=>{await db.auth.signOut();$("adminBox").classList.add("hidden");$("loginBox").classList.remove("hidden")};
+async function loadAdmin(){const {data,error}=await db.from("appointments").select("*").order("appointment_date").order("start_time");const box=$("bookings");box.innerHTML="";if(error){box.textContent="No tienes permisos para ver las reservas.";return}(data||[]).forEach(a=>{const div=document.createElement("div");div.className="booking";const info=document.createElement("div");info.innerHTML=`<strong>${esc(a.customer_name)}</strong><div class="muted">${esc(a.customer_phone)} · ${a.appointment_date} · ${String(a.start_time).slice(0,5)} · ${a.status}</div>`;const actions=document.createElement("div");actions.className="row";actions.style.marginTop="8px";["confirmed","cancelled"].forEach(s=>{const b=document.createElement("button");b.className="secondary";b.textContent=s==="confirmed"?"Confirmar":"Cancelar";b.onclick=async()=>{const {error}=await db.from("appointments").update({status:s}).eq("id",a.id);if(error)alert("No se pudo actualizar.");else loadAdmin()};actions.appendChild(b)});div.append(info,actions);box.appendChild(div)})}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+</script></body></html>

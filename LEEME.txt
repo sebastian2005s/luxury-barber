@@ -1,0 +1,16 @@
+LUXURY BARBER SHOP — proyecto inicial conectado a Supabase
+
+Archivos:
+- index.html: página pública de reservas, con el Project URL y la publishable key proporcionados.
+- supabase-schema.sql: tabla de citas, bloqueo único de horarios, función de disponibilidad y políticas RLS.
+
+IMPORTANTE: aún no está publicado ni conectado hasta ejecutar el SQL y desplegarlo en Vercel.
+
+1) Supabase > SQL Editor > New query.
+2) Copia y ejecuta supabase-schema.sql.
+3) En Authentication > Users, crea el usuario del barbero.
+4) Copia el UUID de ese usuario y reemplaza ADMIN_USER_UUID en las dos políticas del SQL ANTES de ejecutar el SQL. Si ya ejecutaste el SQL con el marcador, elimina esas dos políticas y vuelve a crearlas con el UUID real.
+5) En Vercel, crea un proyecto e importa estos archivos desde GitHub o usa el despliegue estático correspondiente. El index.html es la entrada del sitio.
+
+Datos: LUXURY, corte S/25, 45 minutos, 9:00–21:00, WhatsApp +51 912 734 212.
+La clave sb_publishable es pública y está diseñada para usarse en navegador; nunca publiques una secret key ni la contraseña de la base de datos.
